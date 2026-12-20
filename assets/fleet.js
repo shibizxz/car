@@ -250,6 +250,10 @@ document.addEventListener("DOMContentLoaded", () => {
     <form id="vehicle-customer-form">
       <label for="customer-name">Your name <span>(required)</span></label>
       <input id="customer-name" name="customerName" autocomplete="name" maxlength="100" required placeholder="Full name">
+      <label for="customer-place">Place <span>(required)</span></label>
+      <input id="customer-place" name="customerPlace" autocomplete="address-level2" maxlength="160" required placeholder="Pickup or event location">
+      <label for="journey-date">Date <span>(required)</span></label>
+      <input id="journey-date" name="journeyDate" type="date" required>
       <p class="enquiry-privacy">Your details, vehicle and category will be included in a WhatsApp message. You can review it before sending.</p>
       <button class="button dark enquiry-continue" type="submit">Continue to WhatsApp</button>
     </form>`;
@@ -276,16 +280,20 @@ document.addEventListener("DOMContentLoaded", () => {
   dialog.addEventListener("close", () => opener?.focus({preventScroll:true}));
   const form = dialog.querySelector("form");
   const nameInput = form.elements.customerName;
+  const placeInput = form.elements.customerPlace;
+  placeInput.addEventListener("input", () => placeInput.setCustomValidity(""));
   nameInput.addEventListener("input", () => nameInput.setCustomValidity(""));
   form.addEventListener("submit", event => {
     event.preventDefault();
     nameInput.setCustomValidity(nameInput.value.trim() ? "" : "Please enter your name.");
+    placeInput.setCustomValidity(placeInput.value.trim() ? "" : "Please enter the pickup or event location.");
     if (!form.reportValidity()) return;
-    const message = buildCustomerEnquiry(selectedVehicle, selectedCategory, nameInput.value.trim());
+    const message = buildCustomerEnquiry(selectedVehicle, selectedCategory, nameInput.value.trim(), placeInput.value.trim(), form.elements.journeyDate.value);
     window.open("https://wa.me/919747330992?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
   });
 });
 
-function buildCustomerEnquiry(vehicle, category, name) {
-  return ["Hello Car Castle Chengannur! I would like to enquire about this vehicle.", `Vehicle: ${vehicle}`, `Category: ${category}`, `Customer name: ${name}`, "Please share availability and pricing."].join("\n");
+function buildCustomerEnquiry(vehicle, category, name, place, date) {
+  const displayDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split("-").reverse().join("/") : date;
+  return ["Hello Car Castle Chengannur! I would like to enquire about this vehicle.", `Vehicle: ${vehicle}`, `Category: ${category}`, `Customer name: ${name}`, `Place: ${place}`, `Date: ${displayDate}`, "Please share availability and pricing."].join("\n");
 }
